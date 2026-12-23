@@ -1,0 +1,84 @@
+
+gh auth login
+
+gh auth status
+
+sudo apt-get update
+sudo apt-get install --only-upgrade gh
+
+gh repo create mongodb-rag --private
+
+#To remove every staged file from the index while keeping the files on disk:
+git rm --cached -r -f -- .
+git gc --prune=now
+du -sh .git
+
+git init -b main
+
+sudo apt-get update && sudo -A apt-get install -y git-lfs
+git lfs install
+git lfs track "*.csv"
+git lfs track "*.zip"
+git add .gitattributes
+
+git add .gitignore 
+#please generate  README.md based on labs content under folder /home/user1/projects/mongodb-rag
+git add README.md
+
+git add .
+git status 
+
+git commit -m "Initial commit"
+git branch -M main
+git status 
+
+git remote add origin https://github.com/sparkfuture22/mongodb-rag.git
+#git remote set-url origin https://github.com/sparkfuture22/mongodb-rag.git
+git remote -v
+
+du -sh .git
+git count-objects -vH
+#size-pack: 577.82 MiB
+git push --dry-run --porcelain origin main
+#Uploading LFS objects: 100% (139/139), 311 MB | 6.9 MB/s, done. 
+
+git push -u origin main
+git status 
+git diff --cached --stat
+
+#git size in gb
+gh api 'repos/sparkfuture22/mongodb-rag/git/trees/main?recursive=1' \
+  --jq '([.tree[] | select(.type=="blob") | .size] | add) / 1073741824'
+1.07 gb
+
+gh repo edit sparkfuture22/mongodb-rag --visibility public 
+gh repo edit sparkfuture22/mongodb-rag --visibility private
+gh repo view sparkfuture22/mongodb-rag --json licenseInfo
+
+gh repo rename mongodb-rag-embedding \
+ --repo sparkfuture22/mongodb-rag
+
+uv unit
+uv venv 
+source .venv/bin/activate
+uv add -r requirements.txt
+uv check
+
+python -c "import voyageai; print('Voyage AI installed successfully')"
+ai.mongodb.com
+
+python test_embedding.py
+embedding model: voyage-3.5-lite
+embedding model Dimensions: 1024
+
+#RAG combines vector search with generative AI to 
+#provide more accurate and contextually relevant responses.
+
+######################################################################################
+time rsync -ahP --info=progress2 --no-o --no-g --no-perms --no-times \
+  /home/user1/projects/mongodb-rag \
+  /mnt/d/myspace/code_backup/
+
+
+
+
