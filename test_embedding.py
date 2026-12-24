@@ -18,7 +18,7 @@ def main():
     # print(f"embedding model Dimensions: {len(result.embeddings[0])}")
 
     model = "voyage-3.5-lite"
-    result = vo.embed(["hello world"], model=model)
+    result = vo.embed(["hello world"], model=model, input_type="document", output_dimension=512)
     embeddings = result.embeddings
     #print(result.embeddings[0])
     print(f"embedding model: {model}")

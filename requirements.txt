@@ -1,2 +1,15 @@
+ipykernel
+jupyterlab
 voyageai
+tokenizers<1
 dotenv
+langchain
+langchain_community
+langchain_core
+langchain-text-splitters
+langchain_voyageai
+langchain_openai
+langchain_mongodb
+pymongo
+pypdf
+langchain-google-genai

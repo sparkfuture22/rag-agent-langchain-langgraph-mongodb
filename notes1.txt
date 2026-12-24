@@ -74,6 +74,18 @@ embedding model Dimensions: 1024
 #RAG combines vector search with generative AI to 
 #provide more accurate and contextually relevant responses.
 
+#add ip v4 address to mongodb cluster access List
+https://whatismyipaddress.com/
+https://cloud.mongodb.com/v2/6aec22efdca8d0ed6cc8e699#/security/network/accessList
+122.172.81.0
+
+https://aistudio.google.com/prompts/new_chat?model=gemini-3.8-flash
+
+git clone https://github.com/mongodb-university/curriculum.git
+size
+git clone https://github.com/mongodb-university/curriculum.git
+curl -s https://api.github.com/repos/mongodb-university/curriculum | jq -r '"Repository size: \(.size / 1024) MB"'
+
 ######################################################################################
 time rsync -ahP --info=progress2 --no-o --no-g --no-perms --no-times \
   /home/user1/projects/mongodb-rag \

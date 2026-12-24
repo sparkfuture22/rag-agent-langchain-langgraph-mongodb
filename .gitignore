@@ -56,3 +56,5 @@ dbt_packages/
 .DS_Store
 Thumbs.db
 *:Zone.Identifier
+
+curriculum/
