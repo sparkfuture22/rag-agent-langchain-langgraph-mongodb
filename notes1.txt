@@ -89,6 +89,13 @@ git clone https://github.com/mongodb-university/curriculum.git
 curl -s https://api.github.com/repos/mongodb-university/curriculum | jq -r '"Repository size: \(.size / 1024) MB"'
 
 https://learn.mongodb.com/courses/rag-with-mongodb
+
+
+cd /home/user1/projects/rag-langchain-mongodb
+deactivate
+source .venv/bin/activate
+echo "$VIRTUAL_ENV"
+which python
 ######################################################################################
 time rsync -ahP --info=progress2 --no-o --no-g --no-perms --no-times \
   /home/user1/projects/rag-langchain-mongodb \
