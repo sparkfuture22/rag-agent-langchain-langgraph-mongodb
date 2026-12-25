@@ -6,7 +6,7 @@ gh auth status
 sudo apt-get update
 sudo apt-get install --only-upgrade gh
 
-gh repo create mongodb-rag --private
+gh repo create rag-langchain-mongodb --private
 
 #To remove every staged file from the index while keeping the files on disk:
 git rm --cached -r -f -- .
@@ -22,7 +22,7 @@ git lfs track "*.zip"
 git add .gitattributes
 
 git add .gitignore 
-#please generate  README.md based on labs content under folder /home/user1/projects/mongodb-rag
+#please generate  README.md based on labs content under folder /home/user1/projects/rag-langchain-mongodb
 git add README.md
 
 git add .
@@ -32,8 +32,8 @@ git commit -m "Initial commit"
 git branch -M main
 git status 
 
-git remote add origin https://github.com/sparkfuture22/mongodb-rag.git
-#git remote set-url origin https://github.com/sparkfuture22/mongodb-rag.git
+git remote add origin https://github.com/sparkfuture22/rag-langchain-mongodb.git
+#git remote set-url origin https://github.com/sparkfuture22/rag-langchain-mongodb.git
 git remote -v
 
 du -sh .git
@@ -47,15 +47,15 @@ git status
 git diff --cached --stat
 
 #git size in gb
-gh api 'repos/sparkfuture22/mongodb-rag/git/trees/main?recursive=1' \
+gh api 'repos/sparkfuture22/rag-langchain-mongodb/git/trees/main?recursive=1' \
   --jq '([.tree[] | select(.type=="blob") | .size] | add) / 1073741824'
 1.07 gb
 
-gh repo edit sparkfuture22/mongodb-rag --visibility public 
-gh repo edit sparkfuture22/mongodb-rag --visibility private
-gh repo view sparkfuture22/mongodb-rag --json licenseInfo
+gh repo edit sparkfuture22/rag-langchain-mongodb --visibility public 
+gh repo edit sparkfuture22/rag-langchain-mongodb --visibility private
+gh repo view sparkfuture22/rag-langchain-mongodb --json licenseInfo
 
-gh repo rename mongodb-rag-embedding \
+gh repo rename rag-langchain-mongodb \
  --repo sparkfuture22/mongodb-rag
 
 uv unit
@@ -88,7 +88,7 @@ curl -s https://api.github.com/repos/mongodb-university/curriculum | jq -r '"Rep
 
 ######################################################################################
 time rsync -ahP --info=progress2 --no-o --no-g --no-perms --no-times \
-  /home/user1/projects/mongodb-rag \
+  /home/user1/projects/rag-langchain-mongodb \
   /mnt/d/myspace/code_backup/
 
 
