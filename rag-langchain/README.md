@@ -17,7 +17,7 @@ The `rag.ipynb` notebook performs the following steps:
    - Keywords
    - Whether the page contains code
 6. Splits the documents into 500-character chunks with 150-character overlap.
-7. Generates 768-dimensional embeddings with `gemini-embedding-001`.
+7. Generates 512-dimensional embeddings with `gemini-embedding-001`.
 8. Stores the chunks and embeddings in MongoDB Atlas.
 9. Creates a MongoDB Atlas vector search index on the `embedding` field.
 10. Retrieves the top three similar chunks for a question.
@@ -82,7 +82,7 @@ The notebook creates a vector search index with this configuration:
 {
   "fields": [
     {
-      "numDimensions": 768,
+      "numDimensions": 512,
       "path": "embedding",
       "similarity": "cosine",
       "quantization": "none",
@@ -157,7 +157,7 @@ print(query_data("When did MongoDB begin supporting multi-document transactions?
 The notebook currently uses:
 
 - Embeddings: `gemini-embedding-001`
-- Embedding dimensions: `768`
+- Embedding dimensions: `512`
 - Chat model: `gemini-3.1-flash-lite`
 - Chat temperature: `0`
 
@@ -183,7 +183,7 @@ Confirm that `.env` contains a valid `GOOGLE_API_KEY` and that the key has acces
 
 - Confirm that the `vector_index` search index exists on `chunked_data`.
 - Wait for the index status to become **Ready**.
-- Confirm that the index path is `embedding`, has 768 dimensions, and uses cosine similarity.
+- Confirm that the index path is `embedding`, has 512 dimensions, and uses cosine similarity.
 - Confirm that ingestion completed and documents were added to the collection.
 
 ### The `hasCode` filter is not accepted
