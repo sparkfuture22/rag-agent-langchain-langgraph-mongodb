@@ -12,8 +12,9 @@ Both workflows use Google Gemini for embeddings and generative responses, and Mo
 ```text
 .
 ├── agent-langchain-langgraph/
-│   ├── data.py       # Downloads data, creates Gemini embeddings, and loads MongoDB
-│   ├── main.py       # LangGraph agent with MongoDB retrieval tools
+│   ├── agent.ipynb   # Combined data ingestion and LangGraph agent notebook
+│   ├── data.py       # CLI script: downloads data, creates embeddings, and loads MongoDB
+│   ├── main.py       # CLI script: LangGraph agent with MongoDB retrieval tools
 │   └── key_param.py  # Loads credentials from the project .env file
 ├── rag-langchain/
 │   ├── rag.ipynb     # End-to-end PDF RAG notebook
@@ -59,7 +60,7 @@ The `key_param.py` files in both project directories load these values from the 
 
 ## Workflow 1: LangGraph MongoDB Agent
 
-The agent in [`agent-langchain-langgraph/main.py`](./agent-langchain-langgraph/main.py) uses:
+The combined [`agent-langchain-langgraph/agent.ipynb`](./agent-langchain-langgraph/agent.ipynb) notebook provides the primary workflow. It combines data ingestion and the LangGraph agent and uses:
 
 - `gemini-embedding-001` for query embeddings
 - `gemini-3.1-flash-lite` for generation and tool calling
@@ -67,15 +68,7 @@ The agent in [`agent-langchain-langgraph/main.py`](./agent-langchain-langgraph/m
 - MongoDB Atlas Vector Search for document retrieval
 - MongoDB as a LangGraph checkpointer for conversation memory
 
-### Load Agent Data
-
-Run the ingestion script once to download the MongoDB documentation datasets, generate Gemini embeddings, insert documents into MongoDB, and create the vector search index:
-
-```bash
-uv run agent-langchain-langgraph/data.py
-```
-
-The script uses:
+The notebook uses:
 
 - Database: `ai_agents`
 - Full-document collection: `full_docs`
@@ -83,25 +76,50 @@ The script uses:
 - Vector index: `vector_index`
 - Embedding dimensions: `512`
 
-The ingestion script embeds documents in batches and waits between batches to respect Gemini free-tier quota limits.
+The notebook lets you:
 
-To verify dataset counts without making Gemini API calls or MongoDB writes:
+- Download and inspect the MongoDB documentation datasets.
+- Ingest source pages and generate Gemini embeddings for document chunks.
+- Create the Atlas Vector Search index.
+- Retrieve relevant MongoDB documentation using vector search.
+- Retrieve a complete documentation page by title.
+- Remember prior messages within a thread.
+
+### Run the Agent Notebook
+
+Start JupyterLab from `agent-langchain-langgraph/` so notebook-relative configuration uses the project directory:
+
+```bash
+cd agent-langchain-langgraph
+uv run --project .. jupyter lab
+```
+
+Open `agent.ipynb` and run the cells in order.
+
+- Set `RUN_DATASET_DRY_RUN = True` to verify dataset counts without Gemini API calls or MongoDB writes.
+- Set `RUN_INGESTION = True` to download the datasets, generate embeddings, insert documents, and create the vector search index.
+- Wait until `vector_index` is **Ready** before running retrieval.
+- Set `RUN_AGENT = True` to ask the agent questions and test conversation memory with `THREAD_ID`.
+
+Ingestion and agent execution are disabled by default. Embedded-chunk ingestion is batched and waits between batches to respect Gemini free-tier quota limits.
+
+### CLI Alternatives
+
+The original scripts remain available:
+
+```bash
+# Load and index agent data
+uv run agent-langchain-langgraph/data.py
+
+# Run the agent
+uv run agent-langchain-langgraph/main.py
+```
+
+To verify dataset counts with the ingestion script without making Gemini API calls or MongoDB writes:
 
 ```bash
 DRY_RUN=true uv run agent-langchain-langgraph/data.py
 ```
-
-### Run the Agent
-
-```bash
-uv run agent-langchain-langgraph/main.py
-```
-
-The agent can:
-
-- Retrieve relevant MongoDB documentation using vector search.
-- Retrieve a complete documentation page by title.
-- Remember prior messages within a thread.
 
 ## Workflow 2: PDF RAG Notebook
 
@@ -148,7 +166,7 @@ The RAG notebook uses a vector index with:
 - Similarity: `cosine`
 - Quantization: `none`
 
-The agent ingestion script creates a vector index for `chunked_docs` using the same dimensions and cosine similarity.
+The agent notebook and ingestion script both create a vector index for `chunked_docs` using the same dimensions and cosine similarity.
 
 ## Troubleshooting
 
@@ -158,7 +176,7 @@ Confirm that `.env` exists in the repository root and contains both variables.
 
 ### Gemini quota or rate-limit errors
 
-The agent ingestion script retries `429` quota errors and waits between embedding batches. If the quota remains exhausted, wait for the quota window to reset or use a Gemini plan with a higher limit.
+The agent notebook and ingestion script retry `429` quota errors and wait between embedding batches. If the quota remains exhausted, wait for the quota window to reset or use a Gemini plan with a higher limit.
 
 ### MongoDB vector search returns no results
 

@@ -1,192 +1,136 @@
-# AI Agents with MongoDB Skill
+# MongoDB LangGraph Agent
 
-This repository contains code for an AI Agent that can:
+This workflow uses Google Gemini and MongoDB Atlas to answer questions from the MongoDB documentation and summarize documentation pages.
 
-- Answer questions about MongoDB using the MongoDB documentation as a knowledge base
-- Summarize content from MongoDB documentation pages
+The primary workflow is [`agent.ipynb`](./agent.ipynb). It combines:
 
-## Project Structure
+- MongoDB documentation dataset loading
+- Gemini embeddings using `gemini-embedding-001`
+- MongoDB Atlas data ingestion
+- Atlas Vector Search
+- LangGraph agent tools
+- MongoDB-backed conversation memory
 
-You can either:
-
-- Use the combined, documented [`agent.ipynb`](./agent.ipynb) notebook for data ingestion and agent execution, or
-- Run the existing `data.py` and `main.py` scripts separately, or
-- Follow the step-by-step implementation in the `lessons` directory
-
-Each lesson builds upon the previous one, providing a gradual learning experience. If working through the lessons, copy the `key_param.py` file to each lesson directory (`lessons/02-*/`, `lessons/03-*/`, etc.) as you progress.
+The ingestion and agent execution cells are disabled by default so notebook runs do not make paid/quota-limited API calls or write to MongoDB unless you explicitly enable them.
 
 ## Prerequisites
 
-- Python 3.8 or higher
-- [MongoDB Atlas account](https://www.mongodb.com/cloud/atlas/register) with a cluster, or [self-managed](https://www.mongodb.com/docs/atlas/cli/current/atlas-cli-deploy-local/) Atlas cluster
-- API Keys:
-  - [Google Gemini API key](https://ai.google.dev/gemini-api/docs/api-key) for embeddings and the language model
+- Python 3.14 or newer
+- [`uv`](https://docs.astral.sh/uv/)
+- A MongoDB Atlas cluster
+- A Google Gemini API key
 
-> [!NOTE]
-> This demo uses Gemini for both embedding generation and generative responses.
+The MongoDB database user must be able to read and write the `ai_agents` database and create a vector search index.
 
-## Setup Instructions
+## Configuration
 
-> **Notebook workflow:** [`agent.ipynb`](./agent.ipynb) combines dataset loading, Gemini embedding generation, MongoDB ingestion, vector search tools, and the LangGraph agent. Ingestion and agent execution are disabled by default in the notebook to prevent unintentional API calls or database writes. Enable the respective `RUN_INGESTION` or `RUN_AGENT` flag when you are ready.
-
-### Step 1: Navigate to the Project Directory
-
-First, make sure you're in the correct directory:
-
-```bash
-cd AI-Agents-with-MongoDB/01-Building-AI-Agents-with-MongoDB
-```
-
-### Step 2: Configure Your API Keys
-
-Create a `.env` file in the project root with your API credentials:
+From the repository root, create `.env`:
 
 ```dotenv
-GOOGLE_API_KEY=your_google_api_key_here
-MONGODB_URI=your_mongodb_connection_string_here
+MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority
+GOOGLE_API_KEY=<your-google-gemini-api-key>
 ```
 
-> **Important:** Replace the placeholder values with your actual API keys and MongoDB connection string.
+Do not commit `.env` or credentials to Git.
 
-### Step 3: Install the `uv` Package Manager
-
-**Windows (PowerShell - run as Administrator if needed):**
-```powershell
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-**macOS/Linux:**
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-**Verify installation:**
-```bash
-uv --version
-```
-
-### Step 4: Set Up Python Environment
-
-**Initialize the project (run these commands one by one):**
-
-**Windows (PowerShell):**
-```powershell
-# Initialize uv project
-uv init
-
-# Create virtual environment
-uv venv
-
-# Activate the environment
-.venv\Scripts\activate
-```
-
-**macOS/Linux:**
-```bash
-# Initialize uv project  
-uv init
-
-# Create virtual environment
-uv venv
-
-# Activate the environment
-source .venv/bin/activate
-```
-
-**Verify your environment is active:** You should see `(.venv)` in your terminal prompt.
-
-### Step 5: Install Dependencies
-
-From the repository root, install the locked dependencies:
+Install the project dependencies:
 
 ```bash
 uv sync
 ```
 
-**Verify installation:**
+## Run the Notebook
+
+Start JupyterLab from this directory:
+
 ```bash
-uv pip list
+cd agent-langchain-langgraph
+uv run --project .. jupyter lab
 ```
 
-### Step 6: Use the Combined Notebook
+Open [`agent.ipynb`](./agent.ipynb) and run the cells in order.
 
-Open [`agent.ipynb`](./agent.ipynb). The notebook combines data ingestion and agent setup in documented Markdown/Python cells. The ingestion and question cells are disabled by default; set `RUN_INGESTION = True` to load documents, create embeddings and create the vector index. Wait for the index to become **Ready** before using the agent.
+### Notebook controls
 
-> Ingestion consumes Gemini quota and writes to MongoDB. The notebook documents a dataset-count dry run that does not make API calls or database writes.
+- `RUN_DATASET_DRY_RUN = True` downloads dataset metadata/content and prints row counts without calling Gemini or connecting to MongoDB.
+- `RUN_INGESTION = True` loads the documentation, generates 512-dimensional embeddings, inserts documents into MongoDB, and creates `vector_index`.
+- `RUN_AGENT = True` sends questions to Gemini and queries MongoDB.
+- `THREAD_ID` identifies a conversation thread; reuse it to preserve conversation memory.
 
-## Running the Agent from the CLI
+## MongoDB Layout
 
-The original `data.py` and `main.py` scripts remain available as an alternative to the notebook.
+The notebook uses:
 
-1. Load and index data:
+- Database: `ai_agents`
+- Source-page collection: `full_docs`
+- Embedded-chunk collection: `chunked_docs`
+- Vector index: `vector_index`
+- Vector field: `embedding`
+- Embedding dimensions: `512`
+- Vector similarity: `cosine`
+- Quantization: `none`
 
-   ```bash
-   uv run agent-langchain-langgraph/data.py
-   ```
+Wait until the vector search index status is **Ready** before running agent retrieval.
 
-2. Run the agent:
+## Agent Tools
 
-   ```bash
-   uv run agent-langchain-langgraph/main.py
-   ```
+The LangGraph agent provides two MongoDB-backed tools:
+
+- **Question answering:** embeds a query and runs an Atlas Vector Search query against `chunked_docs`.
+- **Page summarization:** retrieves a full documentation page from `full_docs` by exact title.
+
+The agent uses MongoDB checkpoints through `MongoDBSaver`, so reusing a thread ID preserves conversation history.
+
+## Alternative CLI Workflow
+
+The existing scripts remain available as alternatives to the notebook:
+
+```bash
+# Load and embed the documentation data
+uv run agent-langchain-langgraph/data.py
+
+# Run the agent
+uv run agent-langchain-langgraph/main.py
+```
+
+For a read-only dataset-count check with the CLI ingestion script:
+
+```bash
+DRY_RUN=true uv run agent-langchain-langgraph/data.py
+```
 
 ## Troubleshooting
 
-### Common Issues and Solutions
+### Missing credentials
 
-**Problem: `ModuleNotFoundError: No module named 'datasets'`**
-- **Solution:** Make sure you installed all dependencies including `datasets`: 
-  ```bash
-  uv add datasets
-  ```
+Confirm that `.env` exists in the repository root and contains `MONGODB_URI` and `GOOGLE_API_KEY`. Restart the notebook kernel after changing `.env`.
 
-**Problem: `sh : The term 'sh' is not recognized` (Windows)**
-- **Solution:** Use the PowerShell installation command instead:
-  ```powershell
-  powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-  ```
+### Gemini quota or rate-limit errors
 
-**Problem: `No pyproject.toml found in current directory`**
-- **Solution:** Make sure you're in the correct directory and run `uv init` first:
-  ```bash
-  cd AI-Agents-with-MongoDB/01-Building-AI-Agents-with-MongoDB
-  uv init
-  ```
+The notebook and CLI ingestion workflow retry Gemini `429` responses and wait between embedding batches. If quota remains exhausted, wait for the quota window to reset or use a Gemini plan with a higher limit.
 
-**Problem: API key errors**
-- **Solution:** Verify your API keys are correctly set in `.env`:
-  - Google Gemini API key: Get from [Google AI Studio](https://aistudio.google.com/apikey)
-  - MongoDB URI: Get from your MongoDB Atlas cluster
+### No vector search results
 
-**Problem: MongoDB connection issues**
-- **Solution:** 
-  - Ensure your MongoDB Atlas cluster is accessible from your IP address
-  - Check that your connection string includes the correct username/password
-  - Verify your cluster is running and network access is configured
+Verify that:
 
-**Problem: Data loading takes too long or fails**
-- **Solution:**
-  - Ensure stable internet connection for downloading datasets
-  - Check that your Atlas cluster has sufficient storage space
-  - Verify the Gemini API key is valid and has sufficient quota
+- Data ingestion completed.
+- `vector_index` exists and is **Ready**.
+- The index is on `chunked_docs.embedding`.
+- The vector dimensions are `512`.
+- The similarity is `cosine`.
 
-> [!NOTE]
-> This project uses the [`uv`](https://docs.astral.sh/uv/) package manager. If you prefer `pip` or `pipenv`, you'll need to adapt the installation commands.
+### Duplicate or write errors
+
+Ingestion is intended for initial loading and is not an idempotent upsert workflow. Re-running it against populated collections can create duplicates or encounter duplicate IDs. Clear or update the target collections deliberately before re-ingesting.
 
 ## Attribution
 
 ### Datasets
 
-- **MongoDB/mongodb-docs** by MongoDB, Inc.  
-  License: CC BY 3.0  
-  <https://huggingface.co/datasets/MongoDB/mongodb-docs>  
-- **MongoDB/mongodb-docs-embedded** by MongoDB, Inc.  
-  License: CC BY 3.0  
-  <https://huggingface.co/datasets/MongoDB/mongodb-docs-embedded>  
+- [MongoDB/mongodb-docs](https://huggingface.co/datasets/MongoDB/mongodb-docs), CC BY 3.0
+- [MongoDB/mongodb-docs-embedded](https://huggingface.co/datasets/MongoDB/mongodb-docs-embedded), CC BY 3.0
 
-### Models & APIs
+### Models and services
 
-- **Google Gemini** (`gemini-embedding-001` embeddings and `gemini-3.1-flash-lite` generation)  
-  <https://ai.google.dev/>
-- **MongoDB Atlas** (for database hosting)  
-  <https://www.mongodb.com/cloud/atlas>
+- [Google Gemini](https://ai.google.dev/): `gemini-embedding-001` and `gemini-3.1-flash-lite`
+- [MongoDB Atlas](https://www.mongodb.com/cloud/atlas): database hosting and vector search
