@@ -15,6 +15,4 @@ def _required(name: str) -> str:
 
 
 mongodb_uri = _required("MONGODB_URI")
-voyage_api_key = _required("VOYAGE_API_KEY")
-openai_api_key = _required("LLM_API_KEY")
 google_api_key = _required("GOOGLE_API_KEY")
