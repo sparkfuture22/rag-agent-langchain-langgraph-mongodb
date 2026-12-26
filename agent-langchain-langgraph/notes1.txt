@@ -3,3 +3,5 @@ uv run python -m py_compile data.py
 DRY_RUN=yes uv run python data.py
 
 uv run python data.py
+
+uv run python main.py
