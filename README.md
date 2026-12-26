@@ -18,8 +18,8 @@ Both workflows use Google Gemini for embeddings and generative responses, and Mo
 ├── rag-langchain/
 │   ├── rag.ipynb     # End-to-end PDF RAG notebook
 │   └── key_param.py  # Loads credentials from the project .env file
-├── sample_files/
-│   └── mongodb.pdf   # PDF used by the RAG notebook
+│   └── sample_files/
+│       └── mongodb.pdf  # PDF used by the RAG notebook
 ├── pyproject.toml
 ├── uv.lock
 └── .env.example
@@ -110,13 +110,15 @@ The notebook in [`rag-langchain/rag.ipynb`](./rag-langchain/rag.ipynb) builds a 
 It:
 
 1. Loads the PDF and removes short pages.
-2. Uses Gemini structured output to extract titles, keywords, and code metadata.
+2. Uses Gemini structured output to extract titles, keywords, and code metadata. Metadata requests run through LangChain's synchronous `structured_llm.batch()` with a maximum concurrency of five.
 3. Splits documents into 500-character chunks with 150-character overlap.
 4. Generates 512-dimensional Gemini embeddings.
 5. Stores chunks in MongoDB Atlas.
 6. Creates a cosine vector search index.
 7. Retrieves the top three relevant chunks.
 8. Generates answers with `gemini-3.1-flash-lite`.
+
+Metadata extraction processes every cleaned page using bounded concurrent requests (maximum concurrency five). This is LangChain's synchronous batching of individual Gemini requests, not Google's asynchronous Batch API, and it still uses standard Gemini request quota.
 
 The notebook uses:
 
@@ -126,13 +128,14 @@ The notebook uses:
 
 ### Run the Notebook
 
-Start JupyterLab from the repository root:
+Start JupyterLab from `rag-langchain/` so the relative PDF path resolves:
 
 ```bash
-uv run jupyter lab
+cd rag-langchain
+uv run --project .. jupyter lab
 ```
 
-Open `rag-langchain/rag.ipynb` and run the cells in order.
+Open `rag.ipynb` and run the cells in order.
 
 The notebook creates the vector search index after ingestion. Wait until the index status is **Ready** before running retrieval queries.
 

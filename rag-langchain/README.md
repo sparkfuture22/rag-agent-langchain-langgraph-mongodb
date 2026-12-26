@@ -1,82 +1,89 @@
-# RAG with LangChain and MongoDB Atlas
+# PDF RAG with LangChain, Gemini, and MongoDB Atlas
 
-This project demonstrates a retrieval-augmented generation (RAG) workflow built with LangChain, Google Gemini, and MongoDB Atlas Vector Search.
-
-The notebook loads **The Little MongoDB Book** PDF, extracts structured metadata from each page, splits the pages into chunks, creates Gemini embeddings, stores the chunks in MongoDB Atlas, and uses vector similarity search to answer questions with a Gemini chat model.
+This project contains a Jupyter notebook that builds a retrieval-augmented generation (RAG) workflow from **The Little MongoDB Book** PDF. It extracts page metadata with Gemini, chunks the text, stores Gemini embeddings in MongoDB Atlas, and answers questions using Atlas Vector Search and a Gemini chat model.
 
 ## Workflow
 
-The `rag.ipynb` notebook performs the following steps:
+[`rag.ipynb`](./rag.ipynb) walks through the following:
 
-1. Loads environment variables from a `.env` file.
-2. Connects to MongoDB Atlas with `pymongo`.
-3. Loads `sample_files/mongodb.pdf` with `PyPDFLoader`.
-4. Removes pages with 20 words or fewer.
-5. Uses `ChatGoogleGenerativeAI` with structured output to extract:
-   - A page title
-   - Keywords
-   - Whether the page contains code
-6. Splits the documents into 500-character chunks with 150-character overlap.
-7. Generates 512-dimensional embeddings with `gemini-embedding-001`.
-8. Stores the chunks and embeddings in MongoDB Atlas.
-9. Creates a MongoDB Atlas vector search index on the `embedding` field.
-10. Retrieves the top three similar chunks for a question.
-11. Sends the retrieved context and question to `gemini-3.1-flash-lite` through a LangChain RAG chain.
+1. Import the project dependencies and load credentials through `key_param.py`.
+2. Connect to MongoDB Atlas.
+3. Load `sample_files/mongodb.pdf` with `PyPDFLoader`.
+4. Filter out pages with 20 or fewer words.
+5. Use `gemini-3.1-flash-lite` structured output to extract a title, keywords, and `hasCode` flag for each page. Requests are run synchronously in batches with a maximum concurrency of five.
+6. Split pages into chunks of 500 characters with 150-character overlap.
+7. Generate 512-dimensional embeddings with `gemini-embedding-001`.
+8. Insert chunks and embeddings into MongoDB Atlas and create a vector search index.
+9. Retrieve the top three relevant chunks, optionally filtering to pages where `hasCode` is `False`.
+10. Generate a context-grounded answer with `gemini-3.1-flash-lite`.
+
+The notebook processes every cleaned page. It calls `structured_llm.batch()` with `METADATA_BATCH_SIZE = 5`, which runs separate Gemini requests with bounded concurrency—not Google's asynchronous Batch API. Results are returned in input order. Lower the concurrency if Gemini returns rate-limit errors.
 
 ## Project Structure
 
 ```text
-.
-├── rag.ipynb                 # End-to-end RAG notebook
-├── sample_files/
-│   └── mongodb.pdf           # Source PDF
-├── pyproject.toml            # Python and dependency configuration
-├── uv.lock                   # Locked dependencies
-└── README.md
+repository-root/
+├── .env
+├── pyproject.toml
+├── uv.lock
+└── rag-langchain/
+    ├── README.md
+    ├── key_param.py
+    ├── rag.ipynb
+    └── sample_files/
+        └── mongodb.pdf
 ```
 
 ## Prerequisites
 
 - Python 3.14 or newer
-- A MongoDB Atlas cluster
-- A MongoDB database user with permission to read and write the target collection
-- A Google AI API key with access to the configured Gemini models
-- [`uv`](https://docs.astral.sh/uv/) for dependency management
+- [`uv`](https://docs.astral.sh/uv/)
+- A MongoDB Atlas cluster and a database user with permission to read/write the target collection and create a search index
+- A Google Gemini API key with access to the configured models
 
-The notebook uses the following MongoDB resources:
+The notebook uses:
 
 - Database: `book_mongodb_chunks`
 - Collection: `chunked_data`
 - Vector search index: `vector_index`
+- Embedding field: `embedding`
+- Metadata filter field: `hasCode`
 
 ## Installation
 
-Clone the repository and install the locked dependencies:
+Run commands from the repository root:
 
 ```bash
-git clone https://github.com/sparkfuture22/rag-langchain-mongodb.git
-cd rag-langchain-mongodb
 uv sync
 ```
 
-The project requires Python 3.14 or newer, as defined in `pyproject.toml`.
+This installs dependencies from the root `pyproject.toml` and `uv.lock`.
 
-## Environment Configuration
+## Configure credentials
 
-Create a `.env` file in the project root:
+Create `.env` in the repository root (one directory above `rag-langchain/`):
 
 ```dotenv
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority
-GOOGLE_API_KEY=<your-google-ai-api-key>
+GOOGLE_API_KEY=<your-google-gemini-api-key>
 ```
 
-Use the connection string for your MongoDB Atlas cluster. The notebook reads `MONGODB_URI` and `GOOGLE_API_KEY` with `python-dotenv`.
+The notebook imports `key_param.py`, which loads these variables from the root `.env`. Never commit `.env` or credentials.
 
-Do not commit `.env` or any credentials to the repository.
+## Run the notebook
 
-## MongoDB Atlas Vector Index
+From the repository root, start Jupyter with the notebook directory as its working directory so the PDF path resolves correctly:
 
-The notebook creates a vector search index with this configuration:
+```bash
+cd rag-langchain
+uv run --project .. jupyter lab
+```
+
+Open `rag.ipynb` and execute cells in order. The notebook makes Gemini API calls and writes to MongoDB during metadata extraction, embedding ingestion, and index creation. The ingestion cell is **not idempotent**: running it again can create duplicate documents. Run it once for a fresh collection or deliberately prepare the collection before re-ingestion.
+
+## Vector search index
+
+The notebook defines an Atlas Vector Search index on the `embedding` field and a filter index on `hasCode`:
 
 ```json
 {
@@ -96,100 +103,56 @@ The notebook creates a vector search index with this configuration:
 }
 ```
 
-The `hasCode` filter allows retrieval to exclude pages that contain code. The notebook creates the index after ingesting the documents.
+The notebook requests index creation after ingestion. Wait until the index status is **Ready** before running retrieval queries. If you create the index manually, use the `book_mongodb_chunks.chunked_data` collection and the definition above.
 
-If the index is not created automatically by the notebook, create it in MongoDB Atlas on the `book_mongodb_chunks.chunked_data` collection with:
+## Retrieval and answer generation
 
-- Index name: `vector_index`
-- Index type: `Vector Search`
-- Definition: the JSON shown above
+The notebook includes:
 
-Wait until the index status is **Ready** before running retrieval queries.
+- `query_data1(query)`, which prints the top three similar chunks using a score threshold and a `hasCode == False` pre-filter.
+- `query_data(query)`, which retrieves the top three chunks and passes their text and the question to Gemini through a RAG chain.
 
-## Running the Notebook
-
-Start JupyterLab through the project environment:
-
-```bash
-uv run jupyter lab
-```
-
-Open `rag.ipynb` and run the cells in order.
-
-The notebook has a testing comment that can limit metadata extraction to the first ten pages:
-
-```python
-# for page in cleaned_pages[:10]:
-```
-
-For a complete ingestion, leave the loop using all cleaned pages:
-
-```python
-for page in cleaned_pages:
-```
-
-## Retrieval and Answer Generation
-
-The retrieval step uses:
-
-- Similarity search
-- The top three most relevant chunks
-- A pre-filter that selects documents where `hasCode` is `False`
-
-The RAG prompt instructs the model to:
-
-- Answer only from the supplied context
-- Say when it does not know the answer
-- Avoid answering unrelated questions
-- Restrict recommendations to MongoDB
-
-The notebook demonstrates a direct retrieval query and a complete RAG answer:
+Example:
 
 ```python
 query_data1("When did MongoDB begin supporting multi-document transactions?")
 print(query_data("When did MongoDB begin supporting multi-document transactions?"))
 ```
 
-`query_data1()` prints the retrieved documents. `query_data()` builds the RAG chain and returns the generated answer.
+The RAG prompt asks Gemini to use only retrieved context, say when the answer is not known, avoid unrelated questions, and keep recommendations specific to MongoDB.
 
-## Model Configuration
+## Model configuration
 
-The notebook currently uses:
+The active workflow uses Gemini for both metadata generation and final answers, and Gemini embeddings for vector search:
 
 - Embeddings: `gemini-embedding-001`
-- Embedding dimensions: `512`
-- Chat model: `gemini-3.1-flash-lite`
-- Chat temperature: `0`
+- Dimensions: `512`
+- Generative model: `gemini-3.1-flash-lite`
+- Temperature: `0`
 
-The notebook also contains commented examples for OpenAI and Voyage AI embeddings, but those providers are not active in the default workflow.
-
-## Re-running Ingestion
-
-The ingestion cell uses `MongoDBAtlasVectorSearch.from_documents(...)` to add chunks and embeddings to the collection. Re-running it may insert duplicate documents.
-
-For a clean ingestion, clear the target collection or delete its existing documents before running the ingestion cells again. The vector search index can remain in place if it is still configured for the same collection.
+The notebook retains commented OpenAI and Voyage examples for reference; they are not used by the active workflow.
 
 ## Troubleshooting
 
-### `MONGODB_URI` is not set
+### `MONGODB_URI` or `GOOGLE_API_KEY` is missing
 
-Confirm that `.env` exists in the project root and contains a valid `MONGODB_URI`.
-
-### `GOOGLE_API_KEY` is not set
-
-Confirm that `.env` contains a valid `GOOGLE_API_KEY` and that the key has access to the configured Gemini models.
+Verify that `.env` is in the repository root, contains both variables, and restart the notebook kernel after editing it.
 
 ### Vector search returns no results
 
-- Confirm that the `vector_index` search index exists on `chunked_data`.
-- Wait for the index status to become **Ready**.
-- Confirm that the index path is `embedding`, has 512 dimensions, and uses cosine similarity.
-- Confirm that ingestion completed and documents were added to the collection.
+- Confirm ingestion completed and `chunked_data` contains documents.
+- Confirm `vector_index` exists and is **Ready**.
+- Confirm the index uses the `embedding` field, 512 dimensions, and cosine similarity.
+- Confirm the index includes `hasCode` as a filter field when using the pre-filtered retriever.
 
-### The `hasCode` filter is not accepted
+### Gemini quota or rate-limit error
 
-The `hasCode` field must be present in the stored documents and included as a filter field in the Atlas vector search index definition.
+Metadata extraction and embedding generation make Gemini API requests. Check the API key's model access and quota; retry after the quota window resets if necessary.
 
-## License
+### `sample_files/mongodb.pdf` is not found
 
-The source PDF is **The Little MongoDB Book** and retains its original licensing and attribution requirements.
+Start Jupyter from the `rag-langchain/` directory using the command above, or adjust the PDF path in the loader cell.
+
+## Source PDF
+
+The notebook uses **The Little MongoDB Book**. Preserve its original licensing and attribution terms; the PDF identifies its Attribution-NonCommercial 3.0 Unported license.

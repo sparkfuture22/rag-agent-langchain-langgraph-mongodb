@@ -9,7 +9,8 @@ This repository contains code for an AI Agent that can:
 
 You can either:
 
-- Run the completed agent in the root directory, or
+- Use the combined, documented [`agent.ipynb`](./agent.ipynb) notebook for data ingestion and agent execution, or
+- Run the existing `data.py` and `main.py` scripts separately, or
 - Follow the step-by-step implementation in the `lessons` directory
 
 Each lesson builds upon the previous one, providing a gradual learning experience. If working through the lessons, copy the `key_param.py` file to each lesson directory (`lessons/02-*/`, `lessons/03-*/`, etc.) as you progress.
@@ -25,6 +26,8 @@ Each lesson builds upon the previous one, providing a gradual learning experienc
 > This demo uses Gemini for both embedding generation and generative responses.
 
 ## Setup Instructions
+
+> **Notebook workflow:** [`agent.ipynb`](./agent.ipynb) combines dataset loading, Gemini embedding generation, MongoDB ingestion, vector search tools, and the LangGraph agent. Ingestion and agent execution are disabled by default in the notebook to prevent unintentional API calls or database writes. Enable the respective `RUN_INGESTION` or `RUN_AGENT` flag when you are ready.
 
 ### Step 1: Navigate to the Project Directory
 
@@ -94,10 +97,10 @@ source .venv/bin/activate
 
 ### Step 5: Install Dependencies
 
-Install all required packages:
+From the repository root, install the locked dependencies:
 
 ```bash
-uv add langchain langchain-google-genai langgraph langgraph-checkpoint-mongodb pymongo datasets
+uv sync
 ```
 
 **Verify installation:**
@@ -105,40 +108,26 @@ uv add langchain langchain-google-genai langgraph langgraph-checkpoint-mongodb p
 uv pip list
 ```
 
-### Step 6: Load the Dataset (Required Before First Run)
+### Step 6: Use the Combined Notebook
 
-**Important:** You must load the MongoDB documentation data before running the agent:
+Open [`agent.ipynb`](./agent.ipynb). The notebook combines data ingestion and agent setup in documented Markdown/Python cells. The ingestion and question cells are disabled by default; set `RUN_INGESTION = True` to load documents, create embeddings and create the vector index. Wait for the index to become **Ready** before using the agent.
 
-```bash
-uv run data.py
-```
+> Ingestion consumes Gemini quota and writes to MongoDB. The notebook documents a dataset-count dry run that does not make API calls or database writes.
 
-This step will:
-- Download MongoDB documentation datasets from Hugging Face
-- Generate embeddings using Gemini
-- Store data in your MongoDB database
-- Create a vector search index
+## Running the Agent from the CLI
 
-> **Note:** This process may take several minutes depending on your internet connection and the size of the dataset.
+The original `data.py` and `main.py` scripts remain available as an alternative to the notebook.
 
-## Running the Agent
-
-### Step 7: Customize and Run the Agent
-
-1. **Optional:** Customize the queries in `main.py`. Examples:
-
-   ```python
-   # Ask a specific question about MongoDB
-   execute_graph(app, "1", "What are some best practices for data backups in MongoDB?")
-   
-   # Test the agent's memory capabilities  
-   execute_graph(app, "1", "What did I just ask?")
-   ```
-
-2. **Run the agent:**
+1. Load and index data:
 
    ```bash
-   uv run main.py
+   uv run agent-langchain-langgraph/data.py
+   ```
+
+2. Run the agent:
+
+   ```bash
+   uv run agent-langchain-langgraph/main.py
    ```
 
 ## Troubleshooting
