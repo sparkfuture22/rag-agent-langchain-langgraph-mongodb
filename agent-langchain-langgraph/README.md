@@ -19,11 +19,10 @@ Each lesson builds upon the previous one, providing a gradual learning experienc
 - Python 3.8 or higher
 - [MongoDB Atlas account](https://www.mongodb.com/cloud/atlas/register) with a cluster, or [self-managed](https://www.mongodb.com/docs/atlas/cli/current/atlas-cli-deploy-local/) Atlas cluster
 - API Keys:
-  - [VoyageAI API key](https://docs.voyageai.com/docs/api-key-and-installation) for embeddings
-  - [OpenAI API key](https://platform.openai.com/account/api-keys) for the language model
+  - [Google Gemini API key](https://ai.google.dev/gemini-api/docs/api-key) for embeddings and the language model
 
 > [!NOTE]
-> While this demo uses VoyageAI and OpenAI, you can modify the code to work with alternative providers.
+> This demo uses Gemini for both embedding generation and generative responses.
 
 ## Setup Instructions
 
@@ -37,12 +36,11 @@ cd AI-Agents-with-MongoDB/01-Building-AI-Agents-with-MongoDB
 
 ### Step 2: Configure Your API Keys
 
-Create or edit the `key_param.py` file with your API credentials:
+Create a `.env` file in the project root with your API credentials:
 
-```python
-openai_api_key = "your_openai_api_key_here"
-voyage_api_key = "your_voyage_api_key_here" 
-mongodb_uri = "your_mongodb_connection_string_here"
+```dotenv
+GOOGLE_API_KEY=your_google_api_key_here
+MONGODB_URI=your_mongodb_connection_string_here
 ```
 
 > **Important:** Replace the placeholder values with your actual API keys and MongoDB connection string.
@@ -99,7 +97,7 @@ source .venv/bin/activate
 Install all required packages:
 
 ```bash
-uv add langchain==0.3.24 langchain-openai==0.3.14 langgraph==0.3.31 langgraph-checkpoint-mongodb==0.1.3 pymongo==4.11.3 voyageai==0.3.2 datasets
+uv add langchain langchain-google-genai langgraph langgraph-checkpoint-mongodb pymongo datasets
 ```
 
 **Verify installation:**
@@ -117,7 +115,7 @@ uv run data.py
 
 This step will:
 - Download MongoDB documentation datasets from Hugging Face
-- Generate embeddings using VoyageAI
+- Generate embeddings using Gemini
 - Store data in your MongoDB database
 - Create a vector search index
 
@@ -167,9 +165,8 @@ This step will:
   ```
 
 **Problem: API key errors**
-- **Solution:** Verify your API keys are correctly set in `key_param.py`:
-  - OpenAI API key: Get from [OpenAI Platform](https://platform.openai.com/account/api-keys)
-  - VoyageAI API key: Get from [VoyageAI](https://docs.voyageai.com/docs/api-key-and-installation)
+- **Solution:** Verify your API keys are correctly set in `.env`:
+  - Google Gemini API key: Get from [Google AI Studio](https://aistudio.google.com/apikey)
   - MongoDB URI: Get from your MongoDB Atlas cluster
 
 **Problem: MongoDB connection issues**
@@ -182,7 +179,7 @@ This step will:
 - **Solution:**
   - Ensure stable internet connection for downloading datasets
   - Check that your Atlas cluster has sufficient storage space
-  - Verify VoyageAI API key is valid and has sufficient quota
+  - Verify the Gemini API key is valid and has sufficient quota
 
 > [!NOTE]
 > This project uses the [`uv`](https://docs.astral.sh/uv/) package manager. If you prefer `pip` or `pipenv`, you'll need to adapt the installation commands.
@@ -200,9 +197,7 @@ This step will:
 
 ### Models & APIs
 
-- **VoyageAI** (`voyage-3-lite` embeddings)  
-  <https://voyageai.com/>  
-- **OpenAI** (GPT-4o via langchain-openai)  
-  <https://openai.com>
+- **Google Gemini** (`gemini-embedding-001` embeddings and `gemini-3.1-flash-lite` generation)  
+  <https://ai.google.dev/>
 - **MongoDB Atlas** (for database hosting)  
   <https://www.mongodb.com/cloud/atlas>

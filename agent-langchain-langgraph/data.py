@@ -3,7 +3,6 @@ import os
 import time
 from pymongo import MongoClient
 from pymongo.operations import SearchIndexModel
-import voyageai
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_google_genai._common import GoogleGenerativeAIError
 from google.genai.errors import ClientError
@@ -23,7 +22,6 @@ DIMENSIONS = 512
 EMBED_BATCH_SIZE = 100
 RATE_LIMIT_WAIT_SECONDS = 65
 MAX_RATE_LIMIT_RETRIES = 3
-#vo = voyageai.Client(api_key=key_param.voyage_api_key)
 gemini_embedding_model = "gemini-embedding-001"
 embeddings = GoogleGenerativeAIEmbeddings(
     model=gemini_embedding_model,
@@ -59,13 +57,6 @@ DIMENSIONS = 512
 # Insert the documents into the full_docs collection for efficiency
 full_collection.insert_many(docs["train"])
 #raise SystemExit(0)
-
-# for chunked_doc in chunked_docs["train"]:
-#     embedding = vo.embed(chunked_doc["body"], model="voyage-3-lite", input_type="document").embeddings[0]
-#     print(chunked_doc["body"])
-#     print(embedding)
-#     chunked_doc["embedding"] = embedding
-#     vs_collection.insert_one(chunked_doc)
 
 # Embed in batches to stay within Gemini's free-tier request quota.
 def embed_with_rate_limit_retry(texts):

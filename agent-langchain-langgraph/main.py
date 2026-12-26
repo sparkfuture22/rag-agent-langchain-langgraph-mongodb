@@ -5,12 +5,23 @@ from typing import List
 from typing import Annotated
 from typing import TypedDict
 from langgraph.graph.message import add_messages
-from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.messages import ToolMessage
 from langgraph.graph import END, StateGraph, START
 from langgraph.checkpoint.mongodb import MongoDBSaver
-import voyageai
+
+
+DIMENSIONS = 512
+GEMINI_EMBEDDING_MODEL = "gemini-embedding-001"
+GEMINI_GENERATIVE_MODEL = "gemini-3.1-flash-lite"
+
+embedding_model = GoogleGenerativeAIEmbeddings(
+    model=GEMINI_EMBEDDING_MODEL,
+    google_api_key=key_param.google_api_key,
+    output_dimensionality=DIMENSIONS,
+)
 
 def init_mongodb():
     """
@@ -41,19 +52,16 @@ def generate_embedding(text: str) -> List[float]:
 
     Args:
         text (str): The text to embed.
-        embedding_model (voyage-3-lite): The embedding model.
+        embedding_model (gemini-embedding-001): The embedding model.
 
     Returns:
         List[float]: The embedding of the text.
     """
 
-    embedding_model = voyageai.Client(api_key=key_param.voyage_api_key)
-
-    embedding = embedding_model.embed(
-        [text], model="voyage-3-lite", input_type="query"
-    ).embeddings[0]
-    
-    return [float(value) for value in embedding]
+    return embedding_model.embed_query(
+        text,
+        output_dimensionality=DIMENSIONS,
+    )
 
 
 @tool 
@@ -249,7 +257,11 @@ def main():
         get_page_content_for_summarization
     ]
     
-    llm = ChatOpenAI(openai_api_key=key_param.openai_api_key, temperature=0, model="gpt-4o")
+    llm = ChatGoogleGenerativeAI(
+        api_key=key_param.google_api_key,
+        temperature=0,
+        model=GEMINI_GENERATIVE_MODEL,
+    )
     
     prompt = ChatPromptTemplate.from_messages(
         [
