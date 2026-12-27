@@ -82,8 +82,20 @@ The notebook lets you:
 - Ingest source pages and generate Gemini embeddings for document chunks.
 - Create the Atlas Vector Search index.
 - Retrieve relevant MongoDB documentation using vector search.
-- Retrieve a complete documentation page by title.
+- Summarize a documentation page by forcing `get_page_content_for_summarization` to retrieve it by exact title. Summary, overview, and synopsis requests use this tool before generating the summary.
 - Remember prior messages within a thread.
+- Inspect graph progress with `ask_agent_detail()`, which streams node updates and reports tool calls.
+
+The notebook creates one MongoDB client and compiles the LangGraph app once, then reuses both for ingestion, retrieval, checkpointing, and repeated questions during the kernel session. `ask_agent()` remains the concise call; `ask_agent_detail()` shows the graph flow.
+
+```python
+print(ask_agent_detail(
+    "Summarize the MongoDB documentation page titled '<exact page title>'",
+    thread_id="summary-demo",
+))
+```
+
+Run the Section 6 cell after editing the agent code so the compiled app uses the latest graph and tool-selection behavior.
 
 ### Run the Agent Notebook
 

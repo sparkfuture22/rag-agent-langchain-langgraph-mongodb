@@ -57,6 +57,8 @@ Open [`agent.ipynb`](./agent.ipynb) and run the cells in order.
 - `RUN_AGENT = True` sends questions to Gemini and queries MongoDB.
 - `THREAD_ID` identifies a conversation thread; reuse it to preserve conversation memory.
 
+The notebook creates one MongoDB client and compiles one LangGraph app for reuse throughout the kernel session. The shared client is used by retrieval and checkpointing; repeated agent calls reuse the compiled app.
+
 ## MongoDB Layout
 
 The notebook uses:
@@ -77,9 +79,20 @@ Wait until the vector search index status is **Ready** before running agent retr
 The LangGraph agent provides two MongoDB-backed tools:
 
 - **Question answering:** embeds a query and runs an Atlas Vector Search query against `chunked_docs`.
-- **Page summarization:** retrieves a full documentation page from `full_docs` by exact title.
+- **Page summarization:** summary, overview, and synopsis requests force `get_page_content_for_summarization` to retrieve a full documentation page from `full_docs` by exact title before Gemini writes the summary. Use the title as stored in the collection.
 
 The agent uses MongoDB checkpoints through `MongoDBSaver`, so reusing a thread ID preserves conversation history.
+
+Use `ask_agent_detail()` to stream graph nodes and tool calls to notebook output:
+
+```python
+print(ask_agent_detail(
+    "Summarize the MongoDB documentation page titled '<exact page title>'",
+    thread_id="summary-demo",
+))
+```
+
+Re-run the Section 6 cell after editing agent code to rebuild the compiled app with the latest graph behavior.
 
 ## Alternative CLI Workflow
 
