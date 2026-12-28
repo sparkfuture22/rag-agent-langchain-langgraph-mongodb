@@ -29,6 +29,7 @@ agent using MongoDB.
 ```text
 memory/
 ├── agent_simple.py
+├── memory.ipynb
 ├── config.py
 ├── examples/
 │   └── create_agent_instance.py
@@ -39,6 +40,7 @@ memory/
 │   ├── mock_embeddings.py
 │   └── mock_llm.py
 ├── system_prompt.txt
+├── .env.example
 ├── requirements.txt
 └── README_bk.md
 ```
@@ -80,11 +82,27 @@ rotate them and remove the credentials from version control.
 
 ## Run the demo
 
+### Run the Python script
+
 From the `memory` directory:
 
 ```bash
 python3 examples/create_agent_instance.py
 ```
+
+### Run the notebook
+
+From the `memory` directory, start JupyterLab:
+
+```bash
+uv run --project .. jupyter lab
+```
+
+Open [`memory.ipynb`](./memory.ipynb) and run its cells in order. The notebook
+loads `memory/.env` whether Jupyter is started from the repository root or the
+`memory/` directory, validates the required environment variables, and runs
+each sample conversation in its own cell. This lets you rerun individual
+conversations without rerunning the whole demo.
 
 The demo:
 
@@ -93,11 +111,15 @@ The demo:
 3. Runs example conversations for two users: Sarah and Mike.
 4. Demonstrates memory saving, cross-thread retrieval, and user isolation.
 
-To reset the database automatically before the demo, set:
+To request a database reset before the Python script runs, set:
 
 ```dotenv
 RESET_DB=true
 ```
+
+The notebook also honors `RESET_DB=true`, but requires you to type
+`agent_memory_simple` to confirm before dropping the database. Leave
+`RESET_DB` empty or set it to `false` to preserve existing data.
 
 ## Database utilities
 

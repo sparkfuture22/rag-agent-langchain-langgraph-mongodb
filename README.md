@@ -24,6 +24,7 @@ The workflows use Google Gemini for embeddings and generative responses, and Mon
 │       └── mongodb.pdf  # PDF used by the RAG notebook
 ├── memory/
 │   ├── agent_simple.py             # Gemini agent with MongoDB-backed memory tools
+│   ├── memory.ipynb                # Interactive memory demo
 │   ├── examples/create_agent_instance.py
 │   ├── utils/                      # Reset and inspect memory database
 │   ├── .env.example                # Memory demo environment template
@@ -197,6 +198,14 @@ cp .env.example .env
 # Add MONGODB_URI, GOOGLE_API_KEY, and MODEL to .env
 python3 examples/create_agent_instance.py
 ```
+
+Alternatively, start JupyterLab from `memory/` and open [`memory.ipynb`](./memory/memory.ipynb):
+
+```bash
+uv run --project .. jupyter lab
+```
+
+The notebook loads configuration from `memory/.env`, validates the required settings, and runs each sample conversation in a separate cell. Run the cells in order; you can rerun individual conversations afterward. If `RESET_DB=true` is set in `memory/.env`, the notebook asks you to type `agent_memory_simple` before dropping that database.
 
 Set `RESET_DB=true` in `memory/.env` only when you intend to delete the `agent_memory_simple` database before the demo. To inspect stored memories, run `python3 utils/check_memories.py` from `memory/`.
 
