@@ -1,5 +1,10 @@
+The A to Z of Building AI Agents
+https://mdb.link/agents-lab
+https://github.com/mongodb-developer/ai-agents-lab
 
+https://mdb.link/ai-learning-hub
 
+https://www.youtube.com/@mongodb
 
 gh auth login
 
