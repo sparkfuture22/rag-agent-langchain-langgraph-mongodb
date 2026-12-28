@@ -1,0 +1,9 @@
+langchain==1.2.10
+langchain-openai==1.1.10
+langchain-voyageai==0.3.2
+langmem==0.0.30
+langgraph==1.0.9
+langgraph-checkpoint-mongodb==0.3.1
+langgraph-store-mongodb==0.2.0
+pymongo==4.15.5
+python-dotenv==1.2.1

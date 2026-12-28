@@ -1,11 +1,12 @@
 # MongoDB RAG and AI Agent Examples
 
-This repository contains two Gemini-powered MongoDB projects:
+This repository contains three Gemini-powered MongoDB projects:
 
 - [`rag-langchain`](./rag-langchain/) provides a Jupyter notebook that builds a retrieval-augmented generation (RAG) workflow from a PDF.
 - [`agent-langchain-langgraph`](./agent-langchain-langgraph/) provides a LangGraph agent that uses MongoDB Atlas Vector Search tools to answer questions and summarize documentation.
+- [`memory`](./memory/) demonstrates short-term conversation checkpoints and long-term per-user memory with LangGraph and MongoDB.
 
-Both workflows use Google Gemini for embeddings and generative responses, and MongoDB Atlas for vector storage and retrieval.
+The workflows use Google Gemini for embeddings and generative responses, and MongoDB Atlas for vector storage, retrieval, and agent persistence.
 
 ## Repository Structure
 
@@ -21,6 +22,12 @@ Both workflows use Google Gemini for embeddings and generative responses, and Mo
 │   └── key_param.py  # Loads credentials from the project .env file
 │   └── sample_files/
 │       └── mongodb.pdf  # PDF used by the RAG notebook
+├── memory/
+│   ├── agent_simple.py             # Gemini agent with MongoDB-backed memory tools
+│   ├── examples/create_agent_instance.py
+│   ├── utils/                      # Reset and inspect memory database
+│   ├── .env.example                # Memory demo environment template
+│   └── README.md
 ├── pyproject.toml
 ├── uv.lock
 └── .env.example
@@ -57,6 +64,8 @@ GOOGLE_API_KEY=<your-google-gemini-api-key>
 Do not commit `.env` or credentials to Git.
 
 The `key_param.py` files in both project directories load these values from the root `.env`.
+
+The memory example uses its own `memory/.env` file. See [memory setup](./memory/README.md#setup) for its configuration.
 
 ## Workflow 1: LangGraph MongoDB Agent
 
@@ -168,6 +177,30 @@ uv run --project .. jupyter lab
 Open `rag.ipynb` and run the cells in order.
 
 The notebook creates the vector search index after ingestion. Wait until the index status is **Ready** before running retrieval queries.
+
+## Workflow 3: MongoDB Agent Memory
+
+The [`memory/`](./memory/) example provides a conversational Gemini agent with:
+
+- **Short-term memory:** MongoDB checkpointer state scoped to a conversation thread.
+- **Long-term memory:** User-specific facts stored by `MongoDBStore`, searchable across threads.
+- **Memory tools:** The agent can save and retrieve information through custom tools.
+- **Atlas vector search:** Uses `gemini-embedding-001` with 512-dimensional embeddings and `dotProduct` similarity.
+
+The demo runs sample conversations for two users to illustrate memory persistence and user isolation. Follow the [memory README](./memory/README.md) for prerequisites, environment setup, and details.
+
+Run it from the `memory/` directory:
+
+```bash
+cd memory
+cp .env.example .env
+# Add MONGODB_URI, GOOGLE_API_KEY, and MODEL to .env
+python3 examples/create_agent_instance.py
+```
+
+Set `RESET_DB=true` in `memory/.env` only when you intend to delete the `agent_memory_simple` database before the demo. To inspect stored memories, run `python3 utils/check_memories.py` from `memory/`.
+
+If Atlas reports that the search-index quota is exhausted, this example continues with basic memory storage and retrieval; semantic vector search will be unavailable until the quota issue is resolved.
 
 ## MongoDB Vector Index
 

@@ -1,0 +1,4 @@
+cd memory
+python3 examples/create_agent_instance.py 
+
+python3 utils/check_memories.py

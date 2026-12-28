@@ -11,6 +11,8 @@ langchain-google-genai
 langchain_mongodb
 langgraph
 langgraph-checkpoint-mongodb
+langgraph-store-mongodb
+langmem
 datasets
 pymongo
 voyageai
