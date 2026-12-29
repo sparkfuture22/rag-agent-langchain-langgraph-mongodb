@@ -1,3 +1,10 @@
+use ai agent for following use case:
+1. complex tasks with unstructured workflow
+2 app with personalization
+3 no deterministic solution
+4 high latency tolerance
+
+
 cd memory
 python3 examples/create_agent_instance.py 
 
