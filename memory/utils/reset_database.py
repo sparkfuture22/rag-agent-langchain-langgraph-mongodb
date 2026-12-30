@@ -22,10 +22,15 @@ from config import (
 )
 
 # Load environment variables
-load_dotenv()
+MEMORY_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(MEMORY_DIR / ".env")
 
 # Get MongoDB URI
 mongodb_uri = os.getenv("MONGODB_URI")
+if not mongodb_uri:
+    raise RuntimeError(
+        f"MONGODB_URI is not set in {MEMORY_DIR / '.env'}"
+    )
 
 print("="*70)
 print("  MongoDB Database Reset Utility")

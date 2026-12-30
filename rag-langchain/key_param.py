@@ -4,8 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
-
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 def _required(name: str) -> str:
     value = getenv(name)
@@ -16,3 +15,4 @@ def _required(name: str) -> str:
 
 mongodb_uri = _required("MONGODB_URI")
 google_api_key = _required("GOOGLE_API_KEY")
+#print(f"mongodb_uri: {mongodb_uri}")

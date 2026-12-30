@@ -99,10 +99,10 @@ uv run --project .. jupyter lab
 ```
 
 Open [`memory.ipynb`](./memory.ipynb) and run its cells in order. The notebook
-loads `memory/.env` whether Jupyter is started from the repository root or the
-`memory/` directory, validates the required environment variables, and runs
-each sample conversation in its own cell. This lets you rerun individual
-conversations without rerunning the whole demo.
+loads `.env` from the current directory, so start JupyterLab from `memory/`.
+It validates the required environment variables and runs each sample
+conversation in its own cell, letting you rerun individual conversations
+without rerunning the whole demo.
 
 The demo:
 

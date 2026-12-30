@@ -16,10 +16,12 @@ The workflows use Google Gemini for embeddings and generative responses, and Mon
 │   ├── agent.ipynb   # Combined data ingestion and LangGraph agent notebook
 │   ├── data.py       # CLI script: downloads data, creates embeddings, and loads MongoDB
 │   ├── main.py       # CLI script: LangGraph agent with MongoDB retrieval tools
-│   └── key_param.py  # Loads credentials from the project .env file
+│   ├── key_param.py  # Loads credentials from the project .env file
+│   └── .env.example
 ├── rag-langchain/
 │   ├── rag.ipynb     # End-to-end PDF RAG notebook
-│   └── key_param.py  # Loads credentials from the project .env file
+│   ├── key_param.py  # Loads credentials from the project .env file
+│   ├── .env.example
 │   └── sample_files/
 │       └── mongodb.pdf  # PDF used by the RAG notebook
 ├── memory/
@@ -30,8 +32,7 @@ The workflows use Google Gemini for embeddings and generative responses, and Mon
 │   ├── .env.example                # Memory demo environment template
 │   └── README.md
 ├── pyproject.toml
-├── uv.lock
-└── .env.example
+└── uv.lock
 ```
 
 ## Prerequisites
@@ -55,18 +56,33 @@ This creates or updates the project `.venv` and installs the locked dependencies
 
 ## Environment Configuration
 
-Create `.env` in the repository root:
+Each project uses an `.env` file inside its own directory. Copy the matching
+template and add credentials before running that workflow:
+
+### PDF RAG
+
+```bash
+cd rag-langchain
+cp .env.example .env
+```
+
+Edit `rag-langchain/.env`:
 
 ```dotenv
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority
 GOOGLE_API_KEY=<your-google-gemini-api-key>
 ```
 
-Do not commit `.env` or credentials to Git.
+The other workflows use separate environment files:
 
-The `key_param.py` files in both project directories load these values from the root `.env`.
+- Agent notebook and CLI: `agent-langchain-langgraph/.env`
+- Memory demo: `memory/.env`
 
-The memory example uses its own `memory/.env` file. See [memory setup](./memory/README.md#setup) for its configuration.
+See [memory setup](./memory/README.md#setup) for that workflow's configuration.
+Never commit `.env` or credentials to Git.
+
+The `key_param.py` files in `rag-langchain/` and `agent-langchain-langgraph/`
+load the `.env` file located beside each script.
 
 ## Workflow 1: LangGraph MongoDB Agent
 
@@ -226,7 +242,14 @@ The agent notebook and ingestion script both create a vector index for `chunked_
 
 ### `MONGODB_URI` or `GOOGLE_API_KEY` is missing
 
-Confirm that `.env` exists in the repository root and contains both variables.
+Confirm that the active workflow has a local `.env` file:
+
+- PDF RAG: `rag-langchain/.env`
+- LangGraph agent: `agent-langchain-langgraph/.env`
+- Memory demo: `memory/.env`
+
+Each file must contain the variables required by that workflow. Restart the
+notebook kernel after editing `.env`.
 
 ### Gemini quota or rate-limit errors
 

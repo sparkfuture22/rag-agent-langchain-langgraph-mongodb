@@ -23,12 +23,13 @@ The notebook processes every cleaned page. It calls `structured_llm.batch()` wit
 
 ```text
 repository-root/
-├── .env
 ├── pyproject.toml
 ├── uv.lock
 └── rag-langchain/
     ├── README.md
     ├── key_param.py
+    ├── .env.example
+    ├── .env
     ├── rag.ipynb
     └── sample_files/
         └── mongodb.pdf
@@ -61,14 +62,22 @@ This installs dependencies from the root `pyproject.toml` and `uv.lock`.
 
 ## Configure credentials
 
-Create `.env` in the repository root (one directory above `rag-langchain/`):
+Create `.env` inside this `rag-langchain/` directory:
+
+```bash
+cp .env.example .env
+```
+
+Then edit `rag-langchain/.env`:
 
 ```dotenv
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority
 GOOGLE_API_KEY=<your-google-gemini-api-key>
 ```
 
-The notebook imports `key_param.py`, which loads these variables from the root `.env`. Never commit `.env` or credentials.
+The notebook imports `key_param.py`, which loads these variables from
+`rag-langchain/.env`, regardless of whether Jupyter is started from the
+repository root or this directory. Never commit `.env` or credentials.
 
 ## Run the notebook
 
@@ -136,7 +145,8 @@ The notebook retains commented OpenAI and Voyage examples for reference; they ar
 
 ### `MONGODB_URI` or `GOOGLE_API_KEY` is missing
 
-Verify that `.env` is in the repository root, contains both variables, and restart the notebook kernel after editing it.
+Verify that `rag-langchain/.env` contains both variables, and restart the
+notebook kernel after editing it.
 
 ### Vector search returns no results
 

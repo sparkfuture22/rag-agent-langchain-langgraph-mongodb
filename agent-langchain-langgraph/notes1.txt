@@ -1,3 +1,6 @@
+#always add your desktop ip address to mongodb cluster using mongodb console
+#otherwise you will not be able to connect to mongodb database
+
 uv run python -m py_compile data.py
 
 DRY_RUN=yes uv run python data.py

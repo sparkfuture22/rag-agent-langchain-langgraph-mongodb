@@ -9,14 +9,22 @@ Key MongoDB Features Used:
 - Indexes: Optimize vector similarity search performance
 """
 import os
+from pathlib import Path
 import sys
 import time
 
+
 # Add project root to path so agent_simple and config can be imported
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from dotenv import load_dotenv
 from pymongo import MongoClient
+
+MEMORY_DIR = Path(__file__).resolve().parent.parent
+
+# Load the memory project's own .env before importing modules that initialize
+# embeddings or models.
+load_dotenv(MEMORY_DIR / ".env")
 
 from agent_simple import create_memory_agent
 from config import CONVERSATION_DELAY, DB_NAME
@@ -26,19 +34,25 @@ from config import CONVERSATION_DELAY, DB_NAME
 if sys.platform == 'win32':
     sys.stdout.reconfigure(encoding='utf-8')
 
-# Load environment variables
-load_dotenv()
-
 # Get MongoDB URI from environment
 mongodb_uri = os.getenv("MONGODB_URI")
-
 model = os.getenv("MODEL")
+google_api_key = os.getenv("GOOGLE_API_KEY")
 
-
-# Set OpenAI API key if available
-# openai_api_key = os.getenv("OPENAI_API_KEY")
-# if openai_api_key:
-#     os.environ["OPENAI_API_KEY"] = openai_api_key
+missing = [
+    name
+    for name, value in (
+        ("MONGODB_URI", mongodb_uri),
+        ("GOOGLE_API_KEY", google_api_key),
+        ("MODEL", model),
+    )
+    if not value
+]
+if missing:
+    raise RuntimeError(
+        f"Missing required environment variable(s) in {MEMORY_DIR / '.env'}: "
+        + ", ".join(missing)
+    )
 
 print("="*70)
 print("  MongoDB Memory Store Demo for AI Agents")
@@ -50,16 +64,12 @@ print("MongoDB: Connected\n")
 reset_db = os.getenv("RESET_DB", "false").lower() == "true"
 if reset_db:
     print("Resetting database due to RESET_DB=true...")
-    client = MongoClient(mongodb_uri)
-    client.drop_database(DB_NAME)
+    with MongoClient(mongodb_uri) as client:
+        client.drop_database(DB_NAME)
     print("✓ Database reset complete\n")
-    client.close()
 
 # Create the agent instance (MongoDB vector index is created automatically)
-if mongodb_uri:
-    agent = create_memory_agent(mongodb_uri, model=model)
-else:
-    raise RuntimeError("MONGODB_URI environment variable is not set")
+agent = create_memory_agent(mongodb_uri, model=model)
 
 def chat(user_id, thread_id, message):
     """Send a message and print the response"""

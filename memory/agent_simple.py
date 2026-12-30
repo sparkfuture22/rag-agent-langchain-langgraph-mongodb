@@ -5,6 +5,8 @@ Simpler and more transparent than the langmem approach.
 """
 
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 from langchain_google_genai import (
     ChatGoogleGenerativeAI,
@@ -12,7 +14,7 @@ from langchain_google_genai import (
 )
 
 # Load environment variables
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from langchain_core.tools import tool
 from langchain_voyageai import VoyageAIEmbeddings

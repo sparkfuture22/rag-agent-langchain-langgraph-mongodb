@@ -1,8 +1,11 @@
+#always add your desktop ip address to mongodb cluster using mongodb console
+#otherwise you will not be able to connect to mongodb database
+
 use ai agent for following use case:
 1. complex tasks with unstructured workflow
 2 app with personalization
-3 no deterministic solution
-4 high latency tolerance
+3 non deterministic solution
+4 high latency and cost tolerance
 
 
 cd memory

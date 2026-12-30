@@ -24,7 +24,13 @@ The MongoDB database user must be able to read and write the `ai_agents` databas
 
 ## Configuration
 
-From the repository root, create `.env`:
+Create `.env` inside this `agent-langchain-langgraph/` directory:
+
+```bash
+cp .env.example .env
+```
+
+Edit `agent-langchain-langgraph/.env`:
 
 ```dotenv
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-host>/<database>?retryWrites=true&w=majority
@@ -116,7 +122,8 @@ DRY_RUN=true uv run agent-langchain-langgraph/data.py
 
 ### Missing credentials
 
-Confirm that `.env` exists in the repository root and contains `MONGODB_URI` and `GOOGLE_API_KEY`. Restart the notebook kernel after changing `.env`.
+Confirm that `agent-langchain-langgraph/.env` contains `MONGODB_URI` and
+`GOOGLE_API_KEY`. Restart the notebook kernel after changing `.env`.
 
 ### Gemini quota or rate-limit errors
 
