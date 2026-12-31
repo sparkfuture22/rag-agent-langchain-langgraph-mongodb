@@ -1,2 +1,2 @@
-mongosh "mongodb+srv://sparkfuture22_db_user:Cz753ic12RRGpZwO@cluster1.hlox9of.mongodb.net"
+mongosh ${MONGODB_URI}
 

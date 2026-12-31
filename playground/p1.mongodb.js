@@ -18,7 +18,7 @@ db["memories"].find();
 
 db["memories"].find({ namespace_str: 'user/sarah/memories' }).projection({ _id: 1, namespace: 1 }).sort({ "timestamp": -1 }).limit(1).toArray();
 
-
+db.getCollection("memories").countDocuments({   namespace_str: 'user/sarah/memories' });
 // db["memories"].insertOne({
 //   namespace_str: 'user/sarah1/memories',
 //   timestamp: new Date(),
