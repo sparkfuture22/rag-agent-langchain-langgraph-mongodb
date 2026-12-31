@@ -1,12 +1,13 @@
 # MongoDB RAG and AI Agent Examples
 
-This repository contains three Gemini-powered MongoDB projects:
+This repository contains four Gemini-powered MongoDB projects:
 
 - [`rag-langchain`](./rag-langchain/) provides a Jupyter notebook that builds a retrieval-augmented generation (RAG) workflow from a PDF.
 - [`agent-langchain-langgraph`](./agent-langchain-langgraph/) provides a LangGraph agent that uses MongoDB Atlas Vector Search tools to answer questions and summarize documentation.
 - [`memory`](./memory/) demonstrates short-term conversation checkpoints and long-term per-user memory with LangGraph and MongoDB.
+- [`hybrid`](./hybrid/) demonstrates hybrid movie search with Atlas Vector Search and Atlas Search.
 
-The workflows use Google Gemini for embeddings and generative responses, and MongoDB Atlas for vector storage, retrieval, and agent persistence.
+The examples use Google Gemini for embeddings and, where needed, generative responses. MongoDB Atlas provides vector storage, retrieval, and agent persistence.
 
 ## Repository Structure
 
@@ -30,6 +31,14 @@ The workflows use Google Gemini for embeddings and generative responses, and Mon
 │   ├── examples/create_agent_instance.py
 │   ├── utils/                      # Reset and inspect memory database
 │   ├── .env.example                # Memory demo environment template
+│   └── README.md
+├── hybrid/
+│   ├── hybrid.ipynb                # Sample data, embeddings, indexes, and hybrid search
+│   ├── hybrid.py                   # Original hybrid search script
+│   ├── embedding.py                # Cached query embedding for the original script
+│   ├── search_index.json           # Vector index definition
+│   ├── plot_index.json             # Atlas Search index definition
+│   ├── .env.example
 │   └── README.md
 ├── pyproject.toml
 └── uv.lock
@@ -77,6 +86,7 @@ The other workflows use separate environment files:
 
 - Agent notebook and CLI: `agent-langchain-langgraph/.env`
 - Memory demo: `memory/.env`
+- Hybrid search notebook and script: `hybrid/.env`
 
 See [memory setup](./memory/README.md#setup) for that workflow's configuration.
 Never commit `.env` or credentials to Git.
@@ -227,6 +237,49 @@ Set `RESET_DB=true` in `memory/.env` only when you intend to delete the `agent_m
 
 If Atlas reports that the search-index quota is exhausted, this example continues with basic memory storage and retrieval; semantic vector search will be unavailable until the quota issue is resolved.
 
+## Workflow 4: Hybrid Movie Search
+
+The [`hybrid/hybrid.ipynb`](./hybrid/hybrid.ipynb) notebook demonstrates a
+hybrid query that combines Atlas Vector Search with Atlas Search full-text
+results and sums reciprocal-rank scores.
+
+The notebook is self-contained and uses:
+
+- Database: `sample_mflix`
+- Demo collection: `hybrid_demo_movies`
+- Vector field: `plot_embedding`
+- Vector index: `plot_vector` (1536 dimensions, cosine similarity)
+- Full-text index: `plot_fts` (indexes `plot`)
+- Embedding model: Google's `gemini-embedding-001`
+
+Run `uv sync` at the repository root, configure `MONGODB_URI` and
+`GOOGLE_API_KEY` in `hybrid/.env`, then start JupyterLab from `hybrid/`:
+
+```bash
+cp hybrid/.env.example hybrid/.env
+cd hybrid
+uv run --project .. jupyter lab
+```
+
+Open `hybrid.ipynb` and run the cells in order. Its setup cell generates
+embeddings for ten original sample plots and upserts only the notebook's stable
+demo IDs. It creates `sample_mflix.hybrid_demo_movies` and its indexes if
+needed; it does not drop data or modify `sample_mflix.embedded_movies`. Atlas
+Search indexes can take a few minutes to become queryable.
+
+Atlas clusters have Search index limits that depend on cluster size. If index
+creation reports that the maximum number of FTS indexes has been reached,
+inspect the Atlas Search indexes and free a slot only if an index is confirmed
+unused, or use a tier with sufficient capacity. The sample documents may
+already be written, and `plot_vector` may already have been created before
+creation of `plot_fts` fails. Rerunning the setup cell upserts the same sample
+IDs and skips indexes that already exist.
+
+The original [`hybrid/hybrid.py`](./hybrid/hybrid.py) is separate: it expects
+the existing `sample_mflix.embedded_movies` collection and indexes, and uses a
+cached query vector. It does not populate data or create indexes. See the
+[hybrid README](./hybrid/README.md) for details.
+
 ## MongoDB Vector Index
 
 The RAG notebook uses a vector index with:
@@ -247,6 +300,7 @@ Confirm that the active workflow has a local `.env` file:
 - PDF RAG: `rag-langchain/.env`
 - LangGraph agent: `agent-langchain-langgraph/.env`
 - Memory demo: `memory/.env`
+- Hybrid search: `hybrid/.env`
 
 Each file must contain the variables required by that workflow. Restart the
 notebook kernel after editing `.env`.
@@ -271,7 +325,7 @@ Re-running the notebook ingestion can insert duplicate chunks. Clear the target 
 
 The repository uses:
 
-- `gemini-embedding-001` for 512-dimensional embeddings
+- `gemini-embedding-001` for embeddings (512 dimensions in the RAG, agent, and memory workflows; 1536 dimensions in the hybrid demo)
 - `gemini-3.1-flash-lite` for generative responses
 - MongoDB Atlas for storage and vector search
 - MongoDB documentation datasets for the LangGraph agent
