@@ -1,0 +1,16 @@
+{
+  "collectionName": "embedded_movies",
+  "database": "sample_mflix",
+  "type": "search",
+  "name": "plot_fts",
+  "definition": {
+    "mappings": {
+      "dynamic": false,
+      "fields": {
+        "plot": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
